@@ -842,37 +842,74 @@ body.zen-active .zen-toggle {
 }
 
 .task-input-row {
-    display: flex;
-    align-items: center;
+    display: grid;
+    grid-template-columns: minmax(10rem, 1fr) minmax(8.5rem, 0.65fr) minmax(6rem, 0.4fr) auto;
+    align-items: end;
     background: rgba(0, 0, 0, 0.2);
-    padding: 0 16px;
+    padding: 0.875rem;
     border-radius: var(--radius-md);
     margin-bottom: 1.5rem;
     border: 1px solid var(--glass-border);
     gap: 12px;
 }
 
-.new-task-input {
-    flex: 1;
-    background: transparent;
-    border: none;
-    padding: 16px 0;
+.task-field {
+    display: grid;
+    min-width: 0;
+    gap: 6px;
     color: var(--text-main);
-    outline: none;
-    margin-left: 0;
+    font-size: 0.82rem;
+    font-weight: 600;
+}
+
+.task-field small {
+    color: var(--text-muted);
+    font-weight: 400;
+}
+
+.new-task-input {
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid var(--glass-border);
+    padding: 8px 12px;
+    border-radius: 8px;
+}
+
+.task-field :is(input, select) {
+    width: 100%;
+    min-width: 0;
+    min-height: 42px;
+    color: var(--text-main);
+    font: 400 0.9rem var(--font-heading);
+}
+
+.widget-tasks :is(input, select, button):focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+}
+
+.tasks-empty {
+    padding: 1rem 1.25rem;
+    border: 1px dashed rgba(148, 163, 184, 0.4);
+    border-radius: var(--radius-md);
+    color: var(--text-muted);
+    font-size: 0.9rem;
+    line-height: 1.5;
 }
 
 .add-task-btn {
-    background: var(--primary);
-    color: white;
-    width: 36px;
-    height: 36px;
-    border-radius: 10px;
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    gap: 7px;
+    min-height: 42px;
+    padding: 0 0.875rem;
     border: none;
+    border-radius: 10px;
+    background: var(--primary);
+    color: var(--bg-deep);
+    font: 700 0.88rem var(--font-heading);
+    white-space: nowrap;
     cursor: pointer;
-    display: grid;
-    place-items: center;
-    flex-shrink: 0;
 }
 
 .add-task-btn:hover {
@@ -961,8 +998,17 @@ body.zen-active .zen-toggle {
     background: rgba(255, 255, 255, 0.05);
 }
 
+.task-row {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    min-width: 0;
+}
+
 .task-text {
     flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
     margin: 0 12px;
     transition: 0.2s;
     font-size: 0.95rem;
@@ -1058,6 +1104,13 @@ body.zen-active .zen-toggle {
     background: rgba(255, 255, 255, 0.02);
 }
 
+.subtask-title {
+    flex: 1;
+    min-width: 0;
+    margin-left: 8px;
+    overflow-wrap: anywhere;
+}
+
 .subtask-item.completed span {
     text-decoration: line-through;
     opacity: 0.6;
@@ -1071,6 +1124,7 @@ body.zen-active .zen-toggle {
 
 .subtask-input {
     flex: 1;
+    min-width: 0;
     background: rgba(255, 255, 255, 0.05);
     border: none;
     border-radius: 4px;
@@ -1095,13 +1149,18 @@ body.zen-active .zen-toggle {
 }
 
 .task-expand-btn {
+    display: grid;
+    place-items: center;
+    flex: 0 0 24px;
+    min-height: 26px;
+    line-height: 1;
     background: transparent;
     border: none;
     color: var(--text-muted);
     cursor: pointer;
     margin-right: 8px;
     transition: transform 0.3s;
-    font-size: 1rem;
+    font-size: 1.4rem;
 }
 
 .task-item.expanded .task-expand-btn {
@@ -1276,6 +1335,16 @@ body.zen-active .zen-toggle {
     }
 }
 
+@media (min-width: 1025px) and (max-width: 1180px) {
+    .task-input-row {
+        grid-template-columns: minmax(0, 1fr) minmax(8.5rem, 0.65fr) minmax(6rem, 0.4fr);
+    }
+
+    .add-task-btn {
+        grid-column: 1 / -1;
+    }
+}
+
 @media (max-width: 1024px) {
     .app-container {
         max-width: 96%;
@@ -1364,36 +1433,31 @@ body.zen-active .zen-toggle {
         justify-content: center;
     }
 
-    /* Mobile Tasks Input Fix - Smart Grid */
     .task-input-row {
-        flex-direction: column;
-        padding: 1.2rem;
-        gap: 1rem;
-        background: rgba(0, 0, 0, 0.3);
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: 0.75rem;
     }
 
-    .new-task-input {
-        width: 100%;
-        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-        padding: 10px 0;
-        order: 1;
-    }
-
-    .task-date-input {
-        width: 100%;
-        order: 2;
-    }
-
-    .priority-select {
-        width: 100%;
-        order: 3;
-    }
-
+    .task-title-field,
     .add-task-btn {
-        width: 100%;
-        height: 48px;
-        order: 4;
-        border-radius: var(--radius-md);
+        grid-column: 1 / -1;
+    }
+
+    .task-item {
+        padding-inline: 8px;
+    }
+
+    .task-text {
+        margin-inline: 6px;
+    }
+
+    .task-date-display {
+        white-space: nowrap;
+        margin-right: 4px;
+    }
+
+    .subtasks-container {
+        padding-inline: 0.5rem;
     }
 
     /* Timer responsiveness */
@@ -1526,6 +1590,7 @@ body.zen-active .zen-toggle {
 }
 
 .checkbox-custom {
+    background: transparent;
     width: 20px;
     height: 20px;
     border: 2px solid var(--text-muted);

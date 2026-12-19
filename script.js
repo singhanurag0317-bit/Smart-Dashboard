@@ -281,51 +281,67 @@ function renderTasks() {
     else if (currentFilter === 'completed') filteredTasks = tasks.map((t, i) => ({ ...t, originalIndex: i })).filter(t => t.completed);
     else filteredTasks = tasks.map((t, i) => ({ ...t, originalIndex: i })); // Keep index
 
+    if (filteredTasks.length === 0) {
+        const empty = document.createElement('p');
+        empty.className = 'tasks-empty';
+        empty.textContent = currentFilter === 'completed' ? 'No completed tasks yet.'
+            : currentFilter === 'active' ? 'No active tasks to show.'
+                : 'No tasks yet. Add one above to start planning.';
+        taskListEl.append(empty);
+    }
+
     filteredTasks.forEach((task) => {
         const realIndex = task.originalIndex; // Use real index for mutations
+        const priority = ['high', 'normal', 'low'].includes(task.priority) ? task.priority : 'normal';
+        const subtasks = task.subtasks || [];
 
         const div = document.createElement('div');
         div.className = `task-item ${task.completed ? 'completed' : ''}`;
         div.style.flexWrap = "wrap"; // Allow subtasks to break to next line
         div.innerHTML = `
-            <div style="display:flex; align-items:center; width:100%;">
-                <button class="task-expand-btn" onclick="toggleSubtasks(${realIndex}, this)">
-                    <i class="ph-bold ph-caret-right"></i>
+            <div class="task-row">
+                <button type="button" class="task-expand-btn" aria-label="Show subtasks" aria-controls="subtasks-${realIndex}" aria-expanded="false" onclick="toggleSubtasks(${realIndex}, this)">
+                    <span aria-hidden="true">›</span>
                 </button>
-                <div class="checkbox-custom" onclick="toggleTask(${realIndex})">
-                    <i class="ph-bold ph-check"></i>
-                </div>
-            <div class="task-badge ${task.priority || 'normal'}" title="${task.priority} priority"></div>
-            <span class="task-text">${task.title}</span>
+                <button type="button" class="checkbox-custom" aria-label="Toggle task completion" aria-pressed="${Boolean(task.completed)}" onclick="toggleTask(${realIndex})">
+                    <i class="ph-bold ph-check" aria-hidden="true"></i>
+                </button>
+            <div class="task-badge ${priority}" title="${priority} priority"></div>
+            <span class="task-text"></span>
             ${task.dueDate ? `<div class="task-date-display"><i class="ph-bold ph-calendar-blank"></i> ${formatDate(task.dueDate)}</div>` : ''}
             <div class="task-actions">
-                <button class="note-btn edit" onclick="editTask(${realIndex})"><i class="ph-bold ph-pencil-simple"></i></button>
-                <button class="note-btn delete" onclick="deleteTask(${realIndex})"><i class="ph-bold ph-trash"></i></button>
+                <button class="note-btn edit" aria-label="Edit task" onclick="editTask(${realIndex})"><i class="ph-bold ph-pencil-simple"></i></button>
+                <button class="note-btn delete" aria-label="Delete task" onclick="deleteTask(${realIndex})"><i class="ph-bold ph-trash"></i></button>
             </div>
             </div> <!-- End Main Row -->
 
             <!-- Subtasks Container -->
-            <div class="subtasks-container" id="subtasks-${realIndex}">
-                ${(task.subtasks || []).map((sub, sIndex) => `
+            <div class="subtasks-container" id="subtasks-${realIndex}" inert>
+                ${subtasks.map((sub, sIndex) => `
                     <div class="subtask-item ${sub.completed ? 'completed' : ''}">
-                         <div class="checkbox-custom" style="transform:scale(0.8);" onclick="toggleSubtask(${realIndex}, ${sIndex})">
-                            <i class="ph-bold ph-check"></i>
-                        </div>
-                        <span style="flex:1; margin-left:8px;">${sub.title}</span>
-                        <button class="text-btn" style="font-size:0.7rem;" onclick="deleteSubtask(${realIndex}, ${sIndex})">
+                         <button type="button" class="checkbox-custom" style="transform:scale(0.8);" aria-label="Toggle subtask completion" aria-pressed="${Boolean(sub.completed)}" onclick="toggleSubtask(${realIndex}, ${sIndex})">
+                            <i class="ph-bold ph-check" aria-hidden="true"></i>
+                        </button>
+                        <span class="subtask-title"></span>
+                        <button class="text-btn" style="font-size:0.7rem;" aria-label="Remove subtask" onclick="deleteSubtask(${realIndex}, ${sIndex})">
                             <i class="ph-bold ph-x"></i>
                         </button>
                     </div>
                 `).join('')}
                 
                 <div class="subtask-input-row">
-                    <input type="text" class="subtask-input" placeholder="Add subtask..." onkeypress="handleSubtaskKey(event, ${realIndex})">
-                    <button class="subtask-add-btn" onclick="addSubtaskFromInput(${realIndex}, this)">
+                    <input type="text" class="subtask-input" aria-label="New subtask" placeholder="Add subtask..." onkeypress="handleSubtaskKey(event, ${realIndex})">
+                    <button class="subtask-add-btn" aria-label="Add subtask" onclick="addSubtaskFromInput(${realIndex}, this)">
                         <i class="ph-bold ph-plus"></i>
                     </button>
                 </div>
             </div>
         `;
+        div.querySelector('.task-text').textContent = task.title;
+        div.querySelectorAll('.subtask-title').forEach((label, index) => {
+            label.textContent = subtasks[index].title;
+        });
+        taskListEl.append(div);
     });
     updateProgressSection();
 }
@@ -359,8 +375,10 @@ if (taskInput) {
 // Filters
 filterBtns.forEach(btn => {
     btn.addEventListener('click', () => {
-        filterBtns.forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
+        filterBtns.forEach(b => {
+            b.classList.toggle('active', b === btn);
+            b.setAttribute('aria-pressed', String(b === btn));
+        });
         currentFilter = btn.dataset.filter;
         renderTasks();
     });
@@ -830,10 +848,27 @@ function formatDate(dateStr) {
     return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 }
 // --- SUBTASKS LOGIC ---
+function setSubtasksOpen(container, button, open) {
+    container.classList.toggle('open', open);
+    container.inert = !open;
+    button.closest('.task-item').classList.toggle('expanded', open);
+    button.setAttribute('aria-expanded', String(open));
+    button.setAttribute('aria-label', open ? 'Hide subtasks' : 'Show subtasks');
+}
+
+function restoreOpenSubtasks(taskIndex) {
+    const container = document.getElementById(`subtasks-${taskIndex}`);
+    const button = container?.previousElementSibling.querySelector('.task-expand-btn');
+    if (container && button) {
+        setSubtasksOpen(container, button, true);
+        return container;
+    }
+    return null;
+}
+
 window.toggleSubtasks = (index, btn) => {
     const container = document.getElementById(`subtasks-${index}`);
-    container.classList.toggle('open');
-    btn.parentElement.parentElement.classList.toggle('expanded');
+    setSubtasksOpen(container, btn, !container.classList.contains('open'));
 };
 
 window.addSubtaskFromInput = (taskIndex, btn) => {
@@ -847,18 +882,7 @@ window.addSubtaskFromInput = (taskIndex, btn) => {
     localStorage.setItem('zenith_tasks', JSON.stringify(tasks));
     renderTasks();
 
-    // Re-open logic after render
-    setTimeout(() => {
-        const container = document.getElementById(`subtasks-${taskIndex}`);
-        const expandBtn = container.previousElementSibling.querySelector('.task-expand-btn');
-        if (container && expandBtn) {
-            container.classList.add('open');
-            expandBtn.parentElement.parentElement.classList.add('expanded');
-            // Focus back on input
-            const newInput = container.querySelector('.subtask-input');
-            if (newInput) newInput.focus();
-        }
-    }, 50);
+    restoreOpenSubtasks(taskIndex)?.querySelector('.subtask-input')?.focus();
 };
 
 window.handleSubtaskKey = (e, taskIndex) => {
@@ -871,15 +895,7 @@ window.toggleSubtask = (taskIndex, subIndex) => {
     tasks[taskIndex].subtasks[subIndex].completed = !tasks[taskIndex].subtasks[subIndex].completed;
     localStorage.setItem('zenith_tasks', JSON.stringify(tasks));
     renderTasks();
-    // Keep open
-    setTimeout(() => {
-        const container = document.getElementById(`subtasks-${taskIndex}`);
-        const expandBtn = container.previousElementSibling.querySelector('.task-expand-btn');
-        if (container && expandBtn) {
-            container.classList.add('open');
-            expandBtn.parentElement.parentElement.classList.add('expanded');
-        }
-    }, 10);
+    restoreOpenSubtasks(taskIndex)?.querySelectorAll('.checkbox-custom')[subIndex]?.focus();
 };
 
 window.deleteSubtask = (taskIndex, subIndex) => {
@@ -887,14 +903,6 @@ window.deleteSubtask = (taskIndex, subIndex) => {
         tasks[taskIndex].subtasks.splice(subIndex, 1);
         localStorage.setItem('zenith_tasks', JSON.stringify(tasks));
         renderTasks();
-        // Keep open
-        setTimeout(() => {
-            const container = document.getElementById(`subtasks-${taskIndex}`);
-            const expandBtn = container.previousElementSibling.querySelector('.task-expand-btn');
-            if (container && expandBtn) {
-                container.classList.add('open');
-                expandBtn.parentElement.parentElement.classList.add('expanded');
-            }
-        }, 10);
+        restoreOpenSubtasks(taskIndex)?.querySelector('.subtask-input')?.focus();
     }
 };

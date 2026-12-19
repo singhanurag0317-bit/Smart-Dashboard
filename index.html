@@ -4,7 +4,8 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Prime Workspace</title>
+    <title>Prime Workspace | Smart Dashboard</title>
+    <meta name="description" content="A browser-based focus timer, notes, and task dashboard. No account required." />
 
     <!-- Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -126,29 +127,31 @@
 
                     <!-- New Filters -->
                     <div class="task-filters">
-                        <button class="filter-btn active" data-filter="all">All</button>
-                        <button class="filter-btn" data-filter="active">Active</button>
-                        <button class="filter-btn" data-filter="completed">Done</button>
+                        <button class="filter-btn active" data-filter="all" aria-pressed="true">All</button>
+                        <button class="filter-btn" data-filter="active" aria-pressed="false">Active</button>
+                        <button class="filter-btn" data-filter="completed" aria-pressed="false">Done</button>
                     </div>
                 </div>
 
                 <div class="task-input-row">
-                    <input type="text" class="new-task-input" placeholder="Add a new task..." />
-
-                    <!-- Date Input (Text type initially for placeholder support) -->
-                    <input type="text" class="task-date-input" placeholder="Due Date" onfocus="(this.type='date')"
-                        onblur="(this.type='text')" />
-
-                    <!-- Priority Selector -->
-                    <select class="priority-select">
-                        <option value="normal">Normal</option>
-                        <option value="high">High</option>
-                        <option value="low">Low</option>
-                    </select>
-
-                    <button class="add-task-btn"><i class="ph-bold ph-plus"></i></button>
+                    <label class="task-field task-title-field">
+                        <span>Task</span>
+                        <input type="text" class="new-task-input" placeholder="What needs doing?" />
+                    </label>
+                    <label class="task-field">
+                        <span>Due date <small>(optional)</small></span>
+                        <input type="date" class="task-date-input" />
+                    </label>
+                    <label class="task-field">
+                        <span id="task-priority-label">Priority</span>
+                        <select class="priority-select" aria-labelledby="task-priority-label">
+                            <option value="normal">Normal</option>
+                            <option value="high">High</option>
+                            <option value="low">Low</option>
+                        </select>
+                    </label>
+                    <button type="button" class="add-task-btn"><i class="ph-bold ph-plus" aria-hidden="true"></i> Add task</button>
                 </div>
-
 
                 <div class="tasks-list custom-scroll">
                     <!-- Task items injected here -->
